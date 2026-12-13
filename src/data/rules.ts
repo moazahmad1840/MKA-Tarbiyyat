@@ -1,0 +1,360 @@
+import { ActivityCategory, ActivityRule, RecognitionCategory } from '../types/tarbiyyat';
+
+export const CATEGORY_META: Record<
+  ActivityCategory,
+  { label: string; shortLabel: string; color: string; bgTint: string; textColor: string; borderTint: string }
+> = {
+  TARBIYYAT_SALAT: {
+    label: 'Tarbiyyat / Salat',
+    shortLabel: 'Salat & Tarbiyyat',
+    color: '#0F5132',
+    bgTint: 'bg-emerald-50',
+    textColor: 'text-emerald-800',
+    borderTint: 'border-emerald-200',
+  },
+  AITMAAD: {
+    label: 'Aitmaad',
+    shortLabel: 'Aitmaad',
+    color: '#0E7490',
+    bgTint: 'bg-cyan-50',
+    textColor: 'text-cyan-800',
+    borderTint: 'border-cyan-200',
+  },
+  TALIM: {
+    label: 'Talim',
+    shortLabel: 'Talim',
+    color: '#1D4ED8',
+    bgTint: 'bg-blue-50',
+    textColor: 'text-blue-800',
+    borderTint: 'border-blue-200',
+  },
+  SEJ: {
+    label: 'SeJ (Sehat-e-Jismani)',
+    shortLabel: 'SeJ Fitness',
+    color: '#D97706',
+    bgTint: 'bg-amber-50',
+    textColor: 'text-amber-800',
+    borderTint: 'border-amber-200',
+  },
+  WEA: {
+    label: 'WeA (Waqar-e-Amal)',
+    shortLabel: 'Waqar-e-Amal',
+    color: '#6D28D9',
+    bgTint: 'bg-violet-50',
+    textColor: 'text-violet-800',
+    borderTint: 'border-violet-200',
+  },
+  KEK: {
+    label: 'KeK (Khidmat-e-Khalq)',
+    shortLabel: 'Khidmat-e-Khalq',
+    color: '#B45309',
+    bgTint: 'bg-orange-50',
+    textColor: 'text-orange-800',
+    borderTint: 'border-orange-200',
+  },
+  MAAL: {
+    label: 'Maal',
+    shortLabel: 'Chanda / Maal',
+    color: '#334155',
+    bgTint: 'bg-slate-100',
+    textColor: 'text-slate-800',
+    borderTint: 'border-slate-200',
+  },
+};
+
+export const ACTIVITY_CATEGORIES: ActivityCategory[] = [
+  'TARBIYYAT_SALAT',
+  'AITMAAD',
+  'TALIM',
+  'SEJ',
+  'WEA',
+  'KEK',
+  'MAAL',
+];
+
+export const ACTIVITY_RULES: ActivityRule[] = [
+  {
+    code: 'SALAT_HOME',
+    category: 'TARBIYYAT_SALAT',
+    name: 'Daily Salat',
+    variant: 'At home (per prayer)',
+    points: 1,
+    frequencyRule: 'Max 5 prayers/day combined across all Salat modes',
+    allowQuantity: true,
+    maxQuantity: 5,
+    unitLabel: 'prayer',
+  },
+  {
+    code: 'SALAT_CONG_HOME',
+    category: 'TARBIYYAT_SALAT',
+    name: 'Daily Salat',
+    variant: 'Congregational at home (per prayer)',
+    points: 2,
+    frequencyRule: 'Max 5 prayers/day combined across all Salat modes',
+    allowQuantity: true,
+    maxQuantity: 5,
+    unitLabel: 'prayer',
+  },
+  {
+    code: 'SALAT_MOSQUE',
+    category: 'TARBIYYAT_SALAT',
+    name: 'Daily Salat',
+    variant: 'Congregational at mosque (per prayer)',
+    points: 5,
+    frequencyRule: 'Max 5 prayers/day combined across all Salat modes',
+    allowQuantity: true,
+    maxQuantity: 5,
+    unitLabel: 'prayer',
+  },
+  {
+    code: 'FRIDAY_PRAYERS',
+    category: 'TARBIYYAT_SALAT',
+    name: 'Friday Prayers',
+    variant: 'Each Jumma',
+    points: 5,
+    frequencyRule: '1 per week (Fridays)',
+    allowQuantity: false,
+    unitLabel: 'session',
+  },
+  {
+    code: 'MONTHLY_TAHAJJUD',
+    category: 'TARBIYYAT_SALAT',
+    name: 'Monthly Tahajjud Prayers',
+    variant: 'Monthly completion',
+    points: 10,
+    frequencyRule: '1 per month',
+    allowQuantity: false,
+    unitLabel: 'month',
+  },
+  {
+    code: 'FRIDAY_SERMON_LIVE',
+    category: 'TARBIYYAT_SALAT',
+    name: 'Friday Sermon',
+    variant: 'Live sermon',
+    points: 5,
+    frequencyRule: '1 per week (mutually exclusive with Recorded for same week)',
+    allowQuantity: false,
+    unitLabel: 'sermon',
+  },
+  {
+    code: 'FRIDAY_SERMON_RECORDED',
+    category: 'TARBIYYAT_SALAT',
+    name: 'Friday Sermon',
+    variant: 'Recorded sermon',
+    points: 3,
+    frequencyRule: '1 per week (mutually exclusive with Live for same week)',
+    allowQuantity: false,
+    unitLabel: 'sermon',
+  },
+  {
+    code: 'THIS_WEEK_HUZOOR',
+    category: 'TARBIYYAT_SALAT',
+    name: 'This Week with Huzoor',
+    variant: 'Watched episode',
+    points: 2.5,
+    frequencyRule: '1 per week',
+    allowQuantity: false,
+    unitLabel: 'episode',
+  },
+  {
+    code: 'NAMAZ_BEHIND_HUZOOR',
+    category: 'TARBIYYAT_SALAT',
+    name: 'Namaz behind Huzoor',
+    variant: 'Monthly participation',
+    points: 10,
+    frequencyRule: '1 per month',
+    allowQuantity: false,
+    unitLabel: 'month',
+  },
+  {
+    code: 'DAILY_QURAN',
+    category: 'TARBIYYAT_SALAT',
+    name: 'Daily Holy Quran Recitation',
+    variant: 'Daily recitation',
+    points: 2,
+    frequencyRule: '1 per day',
+    allowQuantity: false,
+    unitLabel: 'day',
+  },
+  {
+    code: 'GENERAL_MEETING',
+    category: 'AITMAAD',
+    name: 'General Meeting',
+    variant: 'Attended monthly/general meeting',
+    points: 15,
+    frequencyRule: 'Per meeting',
+    allowQuantity: false,
+    unitLabel: 'meeting',
+  },
+  {
+    code: 'BOOK_OF_YEAR',
+    category: 'TALIM',
+    name: 'Book of the Year',
+    variant: '10 read completely or 8 listened',
+    points: 10,
+    frequencyRule: 'Per milestone/year',
+    allowQuantity: false,
+    unitLabel: 'milestone',
+  },
+  {
+    code: 'TALIM_TUESDAY',
+    category: 'TALIM',
+    name: 'Talim Classes – Tuesday',
+    variant: 'Attended session',
+    points: 5,
+    frequencyRule: 'Per class',
+    allowQuantity: false,
+    unitLabel: 'class',
+  },
+  {
+    code: 'DARUL_HIKM',
+    category: 'TALIM',
+    name: 'Friday evening Darul Hikm class',
+    variant: 'Attended session',
+    points: 5,
+    frequencyRule: 'Per class',
+    allowQuantity: false,
+    unitLabel: 'class',
+  },
+  {
+    code: 'SEJ_GROUP',
+    category: 'SEJ',
+    name: 'Physical Activity – Group',
+    variant: 'Badminton, Football, Cycling, Running, Hiking, etc.',
+    points: 5,
+    frequencyRule: 'Once per week',
+    allowQuantity: false,
+    unitLabel: 'session',
+  },
+  {
+    code: 'SEJ_INDIVIDUAL',
+    category: 'SEJ',
+    name: 'Physical Activity – Individual',
+    variant: 'Cycling, Running, Hiking, etc.',
+    points: 2.5,
+    frequencyRule: 'Once per week',
+    allowQuantity: false,
+    unitLabel: 'session',
+  },
+  {
+    code: 'WEA_SESSION',
+    category: 'WEA',
+    name: 'Waqar-e-Amal Session',
+    variant: 'Participated in WeA session',
+    points: 5,
+    frequencyRule: 'Per session',
+    allowQuantity: false,
+    unitLabel: 'session',
+  },
+  {
+    code: 'KEK_FEEDING_TREE',
+    category: 'KEK',
+    name: 'Homeless Feeding / Tree Plantation',
+    variant: 'Participated in session',
+    points: 10,
+    frequencyRule: 'Per session',
+    allowQuantity: false,
+    unitLabel: 'session',
+  },
+  {
+    code: 'KEK_BLOOD_DONATION',
+    category: 'KEK',
+    name: 'Blood Donation',
+    variant: 'Completed donation',
+    points: 30,
+    frequencyRule: 'Per donation',
+    allowQuantity: false,
+    unitLabel: 'donation',
+  },
+  {
+    code: 'MAAL_PARTICIPATION',
+    category: 'MAAL',
+    name: 'Chanda / Maal',
+    variant: 'Participation',
+    points: 5,
+    frequencyRule: 'Per period',
+    allowQuantity: false,
+    unitLabel: 'period',
+  },
+  {
+    code: 'MAAL_STANDING_ORDER',
+    category: 'MAAL',
+    name: 'Chanda / Maal',
+    variant: 'Standing Order',
+    points: 10,
+    frequencyRule: 'Per period',
+    allowQuantity: false,
+    unitLabel: 'period',
+  },
+  {
+    code: 'MAAL_WHOLE_YEAR',
+    category: 'MAAL',
+    name: 'Chanda / Maal',
+    variant: 'Paid for whole Year',
+    points: 15,
+    frequencyRule: 'Annual (once per year)',
+    allowQuantity: false,
+    unitLabel: 'year',
+  },
+  {
+    code: 'MAAL_TAAMIRAAT',
+    category: 'MAAL',
+    name: 'Chanda / Maal',
+    variant: 'Taamiraat',
+    points: 20,
+    frequencyRule: 'Per contribution',
+    allowQuantity: false,
+    unitLabel: 'contribution',
+  },
+];
+
+export const DISCRETIONARY_RULES = {
+  DISCRETIONARY_20: {
+    code: 'DISCRETIONARY_20',
+    label: "Qaid's Discretion (Standard)",
+    points: 20,
+    description: 'Standard discretionary entry awarded by the Qaid',
+  },
+  DISCRETIONARY_100: {
+    code: 'DISCRETIONARY_100',
+    label: 'Qaid Discretionary Award (Special)',
+    points: 100,
+    description: 'Major discretionary recognition awarded by the Qaid (citation required)',
+  },
+} as const;
+
+export const RECOGNITION_CATEGORIES: RecognitionCategory[] = [
+  'Salat & Tarbiyyat Consistency',
+  'Khidmat-e-Khalq (Charity & Service)',
+  'Talim Excellence',
+  'Waqar-e-Amal & Brotherhood',
+  'Outstanding Overall Effort',
+];
+
+export const ROTHERHAM_AREAS = [
+  'Moorgate, Rotherham',
+  'Clifton, Rotherham',
+  'Eastwood, Rotherham',
+  'Wickersley, Rotherham',
+  'Brinsworth, Rotherham',
+  'Herringthorpe, Rotherham',
+  'Whiston, Rotherham',
+];
+
+export const RULE_BY_CODE: Record<string, ActivityRule> = Object.fromEntries(
+  ACTIVITY_RULES.map((r) => [r.code, r])
+);
+
+export function formatMonthLabel(monthKey: string): string {
+  const [yearStr, monthStr] = monthKey.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr) - 1;
+  const date = new Date(year, month, 1);
+  return date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+}
+
+export function formatShortDate(isoDate: string): string {
+  if (!isoDate) return '';
+  const date = new Date(isoDate.length === 10 ? `${isoDate}T12:00:00` : isoDate);
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
