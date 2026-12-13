@@ -161,77 +161,85 @@ export function ApprovalsDirectoryView({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
-                <th className="py-3 pl-5 pr-3">Khadim</th>
-                <th className="px-3 py-3">Neighbourhood</th>
-                <th className="px-3 py-3 text-right">
-                  {formatMonthLabel(state.activeMonthKey).split(' ')[0]} Pts
-                </th>
-                <th className="px-3 py-3 text-right">Cumulative Pts</th>
-                <th className="px-3 py-3 text-right">Medals &amp; Badges</th>
-                <th className="py-3 pl-3 pr-5 text-right">Quick Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {approvedKhuddam.map((khadim) => {
-                const m = monthlyMap[khadim.id];
-                const c = cumulativeMap[khadim.id];
-                const medals = (c?.goldCount || 0) + (c?.silverCount || 0) + (c?.bronzeCount || 0);
-                return (
-                  <tr key={khadim.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 pl-5 pr-3">
-                      <p className="font-semibold text-slate-900">{khadim.fullName}</p>
-                      <p className="text-xs text-slate-500">{khadim.email}</p>
-                    </td>
-                    <td className="px-3 py-3 text-xs text-slate-600">
-                      {khadim.area || 'Rotherham'}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-slate-900">
-                      {formatPoints(m?.totalPoints || 0)}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-slate-900">
-                      {formatPoints(c?.totalPoints || 0)}
-                    </td>
-                    <td className="px-3 py-3 text-right text-xs tabular-nums text-slate-600">
-                      {medals}M · {c?.recognitionCount || 0}B
-                    </td>
-                    <td className="py-3 pl-3 pr-5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setInspectingUser(khadim)}
-                          className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          <span>Breakdown</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onRecogniseUser(khadim.id)}
-                          className="inline-flex h-8 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
-                        >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          <span>Recognise</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onAwardDiscretionaryUser(khadim.id)}
-                          className="inline-flex h-8 items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 text-xs font-medium text-blue-800 hover:bg-blue-100"
-                        >
-                          <ShieldCheck className="h-3.5 w-3.5" />
-                          <span>+100 pts</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        {approvedKhuddam.length === 0 ? (
+          <div className="py-12 text-center text-sm text-slate-500">
+            {searchQuery.trim()
+              ? 'No approved Khuddam match your search.'
+              : 'No approved Khuddam yet. Approved members will appear here once vetted.'}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
+                  <th className="py-3 pl-5 pr-3">Khadim</th>
+                  <th className="px-3 py-3">Neighbourhood</th>
+                  <th className="px-3 py-3 text-right">
+                    {formatMonthLabel(state.activeMonthKey).split(' ')[0]} Pts
+                  </th>
+                  <th className="px-3 py-3 text-right">Cumulative Pts</th>
+                  <th className="px-3 py-3 text-right">Medals &amp; Badges</th>
+                  <th className="py-3 pl-3 pr-5 text-right">Quick Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {approvedKhuddam.map((khadim) => {
+                  const m = monthlyMap[khadim.id];
+                  const c = cumulativeMap[khadim.id];
+                  const medals = (c?.goldCount || 0) + (c?.silverCount || 0) + (c?.bronzeCount || 0);
+                  return (
+                    <tr key={khadim.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 pl-5 pr-3">
+                        <p className="font-semibold text-slate-900">{khadim.fullName}</p>
+                        <p className="text-xs text-slate-500">{khadim.email}</p>
+                      </td>
+                      <td className="px-3 py-3 text-xs text-slate-600">
+                        {khadim.area || 'Rotherham'}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-slate-900">
+                        {formatPoints(m?.totalPoints || 0)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-slate-900">
+                        {formatPoints(c?.totalPoints || 0)}
+                      </td>
+                      <td className="px-3 py-3 text-right text-xs tabular-nums text-slate-600">
+                        {medals}M · {c?.recognitionCount || 0}B
+                      </td>
+                      <td className="py-3 pl-3 pr-5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setInspectingUser(khadim)}
+                            className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>Breakdown</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onRecogniseUser(khadim.id)}
+                            className="inline-flex h-8 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>Recognise</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onAwardDiscretionaryUser(khadim.id)}
+                            className="inline-flex h-8 items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 text-xs font-medium text-blue-800 hover:bg-blue-100"
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            <span>+100 pts</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {/* Reject Confirmation Modal */}

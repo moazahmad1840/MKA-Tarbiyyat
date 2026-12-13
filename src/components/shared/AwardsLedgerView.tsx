@@ -168,40 +168,46 @@ export function AwardsLedgerView({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {recognitionFeed.map((item) => {
-            const recipient = userMap[item.userId];
-            return (
-              <div
-                key={item.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/40 p-4"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <AwardTypeMarker awardType={item.awardType} />
-                    {item.points > 0 && (
-                      <span className="font-mono text-xs font-bold tabular-nums text-blue-700">
-                        +{item.points} pts
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-3 text-sm font-bold text-slate-900">
-                    {recipient?.fullName || 'Khadim'}
-                  </p>
-                  {item.badgeCategory && (
-                    <p className="mt-0.5 text-xs font-medium text-emerald-800">
-                      {item.badgeCategory}
+        {recognitionFeed.length === 0 ? (
+          <div className="mt-4 rounded-lg border border-dashed border-slate-200 bg-slate-50/50 py-8 text-center text-sm text-slate-500">
+            No recognitions or discretionary honours have been published yet.
+          </div>
+        ) : (
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {recognitionFeed.map((item) => {
+              const recipient = userMap[item.userId];
+              return (
+                <div
+                  key={item.id}
+                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/40 p-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <AwardTypeMarker awardType={item.awardType} />
+                      {item.points > 0 && (
+                        <span className="font-mono text-xs font-bold tabular-nums text-blue-700">
+                          +{item.points} pts
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-3 text-sm font-bold text-slate-900">
+                      {recipient?.fullName || 'Khadim'}
                     </p>
-                  )}
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600">{item.reason}</p>
+                    {item.badgeCategory && (
+                      <p className="mt-0.5 text-xs font-medium text-emerald-800">
+                        {item.badgeCategory}
+                      </p>
+                    )}
+                    <p className="mt-2 text-xs leading-relaxed text-slate-600">{item.reason}</p>
+                  </div>
+                  <p className="mt-3 border-t border-slate-200/70 pt-2.5 text-xs text-slate-400 tabular-nums">
+                    {formatShortDate(item.awardDate)} · Awarded by {userMap[item.awardedBy]?.fullName || 'Qaid'}
+                  </p>
                 </div>
-                <p className="mt-3 border-t border-slate-200/70 pt-2.5 text-xs text-slate-400 tabular-nums">
-                  {formatShortDate(item.awardDate)} · Awarded by {userMap[item.awardedBy]?.fullName || 'Qaid'}
-                </p>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Searchable & Filterable Awards Ledger */}

@@ -68,81 +68,87 @@ export function LeaderboardsView({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
-              <th className="py-3 pl-5 pr-3">Rank</th>
-              <th className="px-3 py-3">Khadim</th>
-              <th className="px-3 py-3">Top Category</th>
-              <th className="px-3 py-3 text-right">Activity Pts</th>
-              <th className="px-3 py-3 text-right">Discretionary</th>
-              <th className="py-3 pl-3 pr-5 text-right">Total Pts</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rankings.map((row) => {
-              const isMe = row.userId === currentUserId;
-              return (
-                <tr
-                  key={row.userId}
-                  className={`transition-colors hover:bg-slate-50/70 ${
-                    isMe ? 'bg-emerald-50/50' : ''
-                  }`}
-                >
-                  <td className="py-3 pl-5 pr-3 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-bold tabular-nums text-slate-900">
-                        #{row.rank}
-                      </span>
-                      {row.medal && <MedalMarker medal={row.medal} isTied={row.isTied} compact />}
-                      {!row.medal && row.isTied && (
-                        <span className="text-xs text-slate-500">(Tied)</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-3 py-3">
-                    <div className="font-semibold text-slate-900">
-                      {row.fullName}
-                      {isMe && (
-                        <span className="ml-2 text-xs font-medium text-emerald-700">· You</span>
-                      )}
-                    </div>
-                    <div className="text-xs text-slate-500">{row.area || 'Rotherham'}</div>
-                  </td>
-                  <td className="px-3 py-3 text-xs text-slate-600">
-                    {row.topCategory ? (
-                      <span>
-                        {CATEGORY_META[row.topCategory].shortLabel}{' '}
-                        <span className="font-mono tabular-nums text-slate-400">
-                          ({formatPoints(row.categoryBreakdown[row.topCategory])})
+      {rankings.length === 0 ? (
+        <div className="py-12 text-center text-sm text-slate-500">
+          No approved Khuddam in standings yet.
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
+                <th className="py-3 pl-5 pr-3">Rank</th>
+                <th className="px-3 py-3">Khadim</th>
+                <th className="px-3 py-3">Top Category</th>
+                <th className="px-3 py-3 text-right">Activity Pts</th>
+                <th className="px-3 py-3 text-right">Discretionary</th>
+                <th className="py-3 pl-3 pr-5 text-right">Total Pts</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {rankings.map((row) => {
+                const isMe = row.userId === currentUserId;
+                return (
+                  <tr
+                    key={row.userId}
+                    className={`transition-colors hover:bg-slate-50/70 ${
+                      isMe ? 'bg-emerald-50/50' : ''
+                    }`}
+                  >
+                    <td className="py-3 pl-5 pr-3 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-sm font-bold tabular-nums text-slate-900">
+                          #{row.rank}
                         </span>
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">No entries yet</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-700">
-                    {formatPoints(row.activityPoints)}
-                  </td>
-                  <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-700">
-                    {row.discretionaryPoints > 0 ? (
-                      <span className="font-semibold text-blue-700">
-                        +{formatPoints(row.discretionaryPoints)}
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">0</span>
-                    )}
-                  </td>
-                  <td className="py-3 pl-3 pr-5 text-right font-mono text-sm font-bold tabular-nums text-slate-900">
-                    {formatPoints(row.totalPoints)} pts
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                        {row.medal && <MedalMarker medal={row.medal} isTied={row.isTied} compact />}
+                        {!row.medal && row.isTied && (
+                          <span className="text-xs text-slate-500">(Tied)</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-3 py-3">
+                      <div className="font-semibold text-slate-900">
+                        {row.fullName}
+                        {isMe && (
+                          <span className="ml-2 text-xs font-medium text-emerald-700">· You</span>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-500">{row.area || 'Rotherham'}</div>
+                    </td>
+                    <td className="px-3 py-3 text-xs text-slate-600">
+                      {row.topCategory ? (
+                        <span>
+                          {CATEGORY_META[row.topCategory].shortLabel}{' '}
+                          <span className="font-mono tabular-nums text-slate-400">
+                            ({formatPoints(row.categoryBreakdown[row.topCategory])})
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">No entries yet</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-700">
+                      {formatPoints(row.activityPoints)}
+                    </td>
+                    <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-700">
+                      {row.discretionaryPoints > 0 ? (
+                        <span className="font-semibold text-blue-700">
+                          +{formatPoints(row.discretionaryPoints)}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">0</span>
+                      )}
+                    </td>
+                    <td className="py-3 pl-3 pr-5 text-right font-mono text-sm font-bold tabular-nums text-slate-900">
+                      {formatPoints(row.totalPoints)} pts
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 
@@ -239,88 +245,94 @@ export function LeaderboardsView({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
-                  <th className="py-3 pl-5 pr-3">Rank</th>
-                  <th className="px-3 py-3">Khadim</th>
-                  <th className="px-3 py-3 text-right">Monthly Avg</th>
-                  <th className="px-3 py-3">Medals Won</th>
-                  <th className="px-3 py-3">Recognitions</th>
-                  <th className="py-3 pl-3 pr-5 text-right">Total Points</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {cumulativeRankings.map((row) => {
-                  const isMe = row.userId === currentUserId;
-                  return (
-                    <tr
-                      key={row.userId}
-                      className={`transition-colors hover:bg-slate-50/70 ${
-                        isMe ? 'bg-emerald-50/50' : ''
-                      }`}
-                    >
-                      <td className="py-3.5 pl-5 pr-3 font-mono text-sm font-bold tabular-nums text-slate-900">
-                        #{row.rank}
-                        {row.isTied ? ' (Tied)' : ''}
-                      </td>
-                      <td className="px-3 py-3.5">
-                        <div className="font-semibold text-slate-900">
-                          {row.fullName}
-                          {isMe && (
-                            <span className="ml-2 text-xs font-medium text-emerald-700">· You</span>
-                          )}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {row.area || 'Rotherham'} · {row.activeMonths} active months
-                        </div>
-                      </td>
-                      <td className="px-3 py-3.5 text-right font-mono tabular-nums text-slate-700">
-                        {formatPoints(row.monthlyAverage)} pts/mo
-                      </td>
-                      <td className="px-3 py-3.5">
-                        {row.goldCount + row.silverCount + row.bronzeCount === 0 ? (
-                          <span className="text-xs text-slate-400">—</span>
-                        ) : (
-                          <div className="flex flex-wrap items-center gap-2 text-xs font-medium tabular-nums">
-                            {row.goldCount > 0 && (
-                              <span className="inline-flex items-center gap-1 text-amber-700">
-                                <Trophy className="h-3.5 w-3.5" /> {row.goldCount}G
-                              </span>
-                            )}
-                            {row.silverCount > 0 && (
-                              <span className="inline-flex items-center gap-1 text-slate-600">
-                                <Medal className="h-3.5 w-3.5" /> {row.silverCount}S
-                              </span>
-                            )}
-                            {row.bronzeCount > 0 && (
-                              <span className="inline-flex items-center gap-1 text-orange-700">
-                                <Award className="h-3.5 w-3.5" /> {row.bronzeCount}B
-                              </span>
+          {cumulativeRankings.length === 0 ? (
+            <div className="py-12 text-center text-sm text-slate-500">
+              No approved Khuddam in cumulative standings yet.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
+                    <th className="py-3 pl-5 pr-3">Rank</th>
+                    <th className="px-3 py-3">Khadim</th>
+                    <th className="px-3 py-3 text-right">Monthly Avg</th>
+                    <th className="px-3 py-3">Medals Won</th>
+                    <th className="px-3 py-3">Recognitions</th>
+                    <th className="py-3 pl-3 pr-5 text-right">Total Points</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {cumulativeRankings.map((row) => {
+                    const isMe = row.userId === currentUserId;
+                    return (
+                      <tr
+                        key={row.userId}
+                        className={`transition-colors hover:bg-slate-50/70 ${
+                          isMe ? 'bg-emerald-50/50' : ''
+                        }`}
+                      >
+                        <td className="py-3.5 pl-5 pr-3 font-mono text-sm font-bold tabular-nums text-slate-900">
+                          #{row.rank}
+                          {row.isTied ? ' (Tied)' : ''}
+                        </td>
+                        <td className="px-3 py-3.5">
+                          <div className="font-semibold text-slate-900">
+                            {row.fullName}
+                            {isMe && (
+                              <span className="ml-2 text-xs font-medium text-emerald-700">· You</span>
                             )}
                           </div>
-                        )}
-                      </td>
-                      <td className="px-3 py-3.5 text-xs text-slate-600">
-                        {row.badges.length > 0 ? (
-                          <span>
-                            {row.badges.slice(0, 2).join(' · ')}
-                            {row.badges.length > 2 ? ` +${row.badges.length - 2} more` : ''}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 pl-3 pr-5 text-right font-mono text-sm font-bold tabular-nums text-slate-900">
-                        {formatPoints(row.totalPoints)} pts
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          <div className="text-xs text-slate-500">
+                            {row.area || 'Rotherham'} · {row.activeMonths} active months
+                          </div>
+                        </td>
+                        <td className="px-3 py-3.5 text-right font-mono tabular-nums text-slate-700">
+                          {formatPoints(row.monthlyAverage)} pts/mo
+                        </td>
+                        <td className="px-3 py-3.5">
+                          {row.goldCount + row.silverCount + row.bronzeCount === 0 ? (
+                            <span className="text-xs text-slate-400">—</span>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2 text-xs font-medium tabular-nums">
+                              {row.goldCount > 0 && (
+                                <span className="inline-flex items-center gap-1 text-amber-700">
+                                  <Trophy className="h-3.5 w-3.5" /> {row.goldCount}G
+                                </span>
+                              )}
+                              {row.silverCount > 0 && (
+                                <span className="inline-flex items-center gap-1 text-slate-600">
+                                  <Medal className="h-3.5 w-3.5" /> {row.silverCount}S
+                                </span>
+                              )}
+                              {row.bronzeCount > 0 && (
+                                <span className="inline-flex items-center gap-1 text-orange-700">
+                                  <Award className="h-3.5 w-3.5" /> {row.bronzeCount}B
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-3 py-3.5 text-xs text-slate-600">
+                          {row.badges.length > 0 ? (
+                            <span>
+                              {row.badges.slice(0, 2).join(' · ')}
+                              {row.badges.length > 2 ? ` +${row.badges.length - 2} more` : ''}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 pl-3 pr-5 text-right font-mono text-sm font-bold tabular-nums text-slate-900">
+                          {formatPoints(row.totalPoints)} pts
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 

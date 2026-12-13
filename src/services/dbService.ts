@@ -10,7 +10,21 @@ import {
 } from '../types/tarbiyyat';
 import { computeMonthlyRankings, roundHalf, validateActivityEntry } from './scoringEngine';
 
-const STORAGE_KEY = 'mka_rotherham_tarbiyyat_db_v1';
+const STORAGE_KEY = 'mka_rotherham_tarbiyyat_db_v2';
+const SESSION_KEY = 'mka_rotherham_session_v2';
+
+export function hashPassword(input: string): string {
+  let h1 = 0xdeadbeef ^ input.length;
+  let h2 = 0x41c6ce57 ^ input.length;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+}
 
 function makeId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -53,10 +67,44 @@ export const dbService = {
     return loadState();
   },
 
-  resetDemoData(): DatabaseState {
-    const fresh = createInitialSeedState();
-    saveState(fresh);
-    return fresh;
+  getSessionUserId(): string | null {
+    try {
+      return localStorage.getItem(SESSION_KEY);
+    } catch {
+      return null;
+    }
+  },
+
+  setSessionUserId(userId: string | null): void {
+    try {
+      if (userId) {
+        localStorage.setItem(SESSION_KEY, userId);
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  },
+
+  authenticate(email: string, password: string): User {
+    const state = loadState();
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || !password) {
+      throw new Error('Please enter both your email address and password.');
+    }
+
+    const user = state.users.find((u) => u.email.toLowerCase() === trimmedEmail);
+    if (!user || !user.passwordHash || user.passwordHash !== hashPassword(password)) {
+      throw new Error('Invalid email address or password.');
+    }
+
+    this.setSessionUserId(user.id);
+    return user;
+  },
+
+  signOut(): void {
+    this.setSessionUserId(null);
   },
 
   registerKhadim(input: {
@@ -74,7 +122,7 @@ export const dbService = {
       throw new Error('Full Name is required.');
     }
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      throw new Error('Please enter a valid email address or username.');
+      throw new Error('Please enter a valid email address.');
     }
     if (!input.password || input.password.length < 4) {
       throw new Error('Password must be at least 4 characters.');
@@ -86,7 +134,7 @@ export const dbService = {
         u.username.toLowerCase() === trimmedEmail
     );
     if (exists) {
-      throw new Error('An account with this email or username already exists.');
+      throw new Error('An account with this email address already exists.');
     }
 
     const baseUsername = trimmedEmail.split('@')[0].replace(/[^a-z0-9]/g, '') || 'khadim';
@@ -99,6 +147,7 @@ export const dbService = {
       status: 'PENDING',
       area: input.area?.trim() || 'Rotherham',
       phone: input.phone?.trim() || undefined,
+      passwordHash: hashPassword(input.password),
       createdAt: new Date().toISOString(),
     };
 
@@ -112,6 +161,7 @@ export const dbService = {
     });
 
     saveState(state);
+    this.setSessionUserId(newUser.id);
     return { user: newUser, state };
   },
 

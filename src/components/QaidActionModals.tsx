@@ -106,11 +106,15 @@ export function DiscretionaryAwardModal({
               onChange={(e) => setUserId(e.target.value)}
               className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-700 focus:outline-none"
             >
-              {approvedKhuddam.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.fullName} {k.area ? `(${k.area})` : ''}
-                </option>
-              ))}
+              {approvedKhuddam.length === 0 ? (
+                <option value="">No approved Khuddam yet</option>
+              ) : (
+                approvedKhuddam.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.fullName} {k.area ? `(${k.area})` : ''}
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -303,11 +307,15 @@ export function RecognitionModal({
               onChange={(e) => setUserId(e.target.value)}
               className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
             >
-              {approvedKhuddam.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.fullName} {k.area ? `(${k.area})` : ''}
-                </option>
-              ))}
+              {approvedKhuddam.length === 0 ? (
+                <option value="">No approved Khuddam yet</option>
+              ) : (
+                approvedKhuddam.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.fullName} {k.area ? `(${k.area})` : ''}
+                  </option>
+                ))
+              )}
             </select>
           </div>
 

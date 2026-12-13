@@ -89,7 +89,10 @@ export function MonthlyTrendChart({ data }: { data: MonthlyTrendPoint[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-4 gap-3 sm:gap-4 items-end h-44 pt-4">
+      <div
+        className="grid gap-3 sm:gap-4 items-end h-44 pt-4"
+        style={{ gridTemplateColumns: `repeat(${Math.min(6, Math.max(1, data.length))}, minmax(0, 1fr))` }}
+      >
         {data.map((point) => {
           const totalPct = Math.max(6, Math.round((point.totalPoints / maxTotal) * 100));
           const discPct =

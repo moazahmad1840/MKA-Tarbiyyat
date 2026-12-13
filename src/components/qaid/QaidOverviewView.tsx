@@ -195,18 +195,24 @@ export function QaidOverviewView({
             </button>
           </div>
 
-          <ul className="divide-y divide-slate-100">
-            {recentAudits.map((entry) => (
-              <li key={entry.id} className="py-3">
-                <p className="text-xs font-medium leading-relaxed text-slate-800">
-                  {entry.summary}
-                </p>
-                <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">
-                  {formatShortDate(entry.timestamp)} · {entry.action}
-                </p>
-              </li>
-            ))}
-          </ul>
+          {recentAudits.length === 0 ? (
+            <div className="py-10 text-center text-sm text-slate-500">
+              No administrative or member activity recorded yet.
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {recentAudits.map((entry) => (
+                <li key={entry.id} className="py-3">
+                  <p className="text-xs font-medium leading-relaxed text-slate-800">
+                    {entry.summary}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">
+                    {formatShortDate(entry.timestamp)} · {entry.action}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </div>

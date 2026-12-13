@@ -48,6 +48,7 @@ export interface User {
   status: UserStatus;
   area?: string;
   phone?: string;
+  passwordHash?: string;
   rejectionNote?: string;
   createdAt: string;
   approvedBy?: string;

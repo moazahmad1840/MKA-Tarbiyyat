@@ -3,18 +3,17 @@ import {
   ClipboardList,
   FileText,
   LayoutDashboard,
+  LogOut,
   Menu,
   Plus,
-  RotateCcw,
   ShieldCheck,
   Trophy,
   UserCheck,
-  UserPlus,
   X,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityModal } from './components/ActivityModal';
-import { PendingApprovalScreen, RegistrationView } from './components/auth/RegistrationView';
+import { AuthPortalView, PendingApprovalScreen } from './components/auth/RegistrationView';
 import { ActivityHistoryView } from './components/khadim/ActivityHistoryView';
 import { KhadimDashboardView } from './components/khadim/KhadimDashboardView';
 import { ApprovalsDirectoryView } from './components/qaid/ApprovalsDirectoryView';
@@ -29,7 +28,6 @@ import { dbService } from './services/dbService';
 import { formatPoints } from './services/scoringEngine';
 import { ActivityLog, DatabaseState, RecognitionCategory } from './types/tarbiyyat';
 
-type SessionMode = 'KHADIM' | 'QAID' | 'REGISTER';
 type KhadimTab = 'dashboard' | 'history' | 'leaderboards' | 'awards';
 type QaidTab = 'overview' | 'approvals' | 'winners' | 'awards' | 'audit';
 
@@ -37,8 +35,9 @@ const TODAY_DATE = '2026-12-13';
 
 export default function App() {
   const [dbState, setDbState] = useState<DatabaseState>(() => dbService.getState());
-  const [sessionMode, setSessionMode] = useState<SessionMode>('KHADIM');
-  const [selectedKhadimId, setSelectedKhadimId] = useState<string>('usr_01');
+  const [sessionUserId, setSessionUserId] = useState<string | null>(() =>
+    dbService.getSessionUserId()
+  );
   const [khadimTab, setKhadimTab] = useState<KhadimTab>('dashboard');
   const [qaidTab, setQaidTab] = useState<QaidTab>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -57,7 +56,6 @@ export default function App() {
   const [recognitionTargetUserId, setRecognitionTargetUserId] = useState<string | undefined>(
     undefined
   );
-  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   // Toasts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -74,35 +72,17 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const qaidUser = useMemo(
-    () => dbState.users.find((u) => u.role === 'QAID') || dbState.users[0],
-    [dbState.users]
-  );
-
-  const khadimUsers = useMemo(
-    () =>
-      dbState.users
-        .filter((u) => u.role === 'KHADIM')
-        .sort((a, b) => {
-          if (a.status === b.status) return a.fullName.localeCompare(b.fullName);
-          if (a.status === 'APPROVED') return -1;
-          if (b.status === 'APPROVED') return 1;
-          return a.status.localeCompare(b.status);
-        }),
-    [dbState.users]
+  const currentUser = useMemo(
+    () => (sessionUserId ? dbState.users.find((u) => u.id === sessionUserId) || null : null),
+    [dbState.users, sessionUserId]
   );
 
   const approvedKhuddam = useMemo(
-    () => khadimUsers.filter((u) => u.status === 'APPROVED'),
-    [khadimUsers]
-  );
-
-  const activeKhadim = useMemo(
     () =>
-      khadimUsers.find((u) => u.id === selectedKhadimId) ||
-      approvedKhuddam[0] ||
-      khadimUsers[0],
-    [khadimUsers, approvedKhuddam, selectedKhadimId]
+      dbState.users
+        .filter((u) => u.role === 'KHADIM' && u.status === 'APPROVED')
+        .sort((a, b) => a.fullName.localeCompare(b.fullName)),
+    [dbState.users]
   );
 
   const pendingCount = useMemo(
@@ -110,7 +90,18 @@ export default function App() {
     [dbState.users]
   );
 
-  // Handlers
+  // Auth Handlers
+  const handleSignIn = (email: string, password: string) => {
+    const user = dbService.authenticate(email, password);
+    setSessionUserId(user.id);
+    if (user.role === 'QAID') {
+      setQaidTab('overview');
+    } else {
+      setKhadimTab('dashboard');
+    }
+    pushToast('success', 'Signed In', `Welcome, ${user.fullName}.`);
+  };
+
   const handleRegister = (payload: {
     fullName: string;
     email: string;
@@ -120,20 +111,30 @@ export default function App() {
   }) => {
     const { user, state } = dbService.registerKhadim(payload);
     setDbState(state);
-    setSelectedKhadimId(user.id);
-    setSessionMode('KHADIM');
+    setSessionUserId(user.id);
     pushToast(
       'success',
       'Registration Submitted',
-      `${user.fullName} is now queued for Qaid approval.`
+      `${user.fullName} is now awaiting approval by the Qaid Majlis.`
     );
   };
 
+  const handleSignOut = () => {
+    dbService.signOut();
+    setSessionUserId(null);
+    setMobileMenuOpen(false);
+    setActivityModalOpen(false);
+    setDiscretionaryModalOpen(false);
+    setRecognitionModalOpen(false);
+    pushToast('info', 'Signed Out', 'You have been signed out safely.');
+  };
+
+  // Activity Handlers (Approved Khadim)
   const handleQuickLog = (activityCode: string) => {
-    if (!activeKhadim) return;
+    if (!currentUser || currentUser.role !== 'KHADIM') return;
     try {
-      const { state, log, warning } = dbService.logActivity(activeKhadim, {
-        userId: activeKhadim.id,
+      const { state, log, warning } = dbService.logActivity(currentUser, {
+        userId: currentUser.id,
         activityCode,
         quantity: 1,
         activityDate: TODAY_DATE,
@@ -159,11 +160,11 @@ export default function App() {
     activityDate: string;
     notes?: string;
   }) => {
-    if (!activeKhadim) return;
+    if (!currentUser || currentUser.role !== 'KHADIM') return;
     try {
       if (editingLog) {
         const { state, warning } = dbService.updateActivity(
-          activeKhadim,
+          currentUser,
           editingLog.id,
           payload
         );
@@ -176,8 +177,8 @@ export default function App() {
           warning || 'Point totals and standings have been recalculated.'
         );
       } else {
-        const { state, log, warning } = dbService.logActivity(activeKhadim, {
-          userId: activeKhadim.id,
+        const { state, log, warning } = dbService.logActivity(currentUser, {
+          userId: currentUser.id,
           ...payload,
         });
         setDbState(state);
@@ -198,9 +199,9 @@ export default function App() {
   };
 
   const handleDeleteActivity = (logId: string) => {
-    if (!activeKhadim) return;
+    if (!currentUser || currentUser.role !== 'KHADIM') return;
     try {
-      const next = dbService.deleteActivity(activeKhadim, logId);
+      const next = dbService.deleteActivity(currentUser, logId);
       setDbState(next);
       pushToast('info', 'Activity Removed', 'Your monthly and cumulative totals have been updated.');
     } catch (err) {
@@ -212,10 +213,12 @@ export default function App() {
     }
   };
 
+  // Qaid Handlers (Strict role check)
   const handleApproveUser = (userId: string) => {
+    if (!currentUser || currentUser.role !== 'QAID') return;
     try {
       const target = dbState.users.find((u) => u.id === userId);
-      const next = dbService.approveUser(qaidUser, userId);
+      const next = dbService.approveUser(currentUser, userId);
       setDbState(next);
       pushToast(
         'success',
@@ -228,9 +231,10 @@ export default function App() {
   };
 
   const handleRejectUser = (userId: string, note?: string) => {
+    if (!currentUser || currentUser.role !== 'QAID') return;
     try {
       const target = dbState.users.find((u) => u.id === userId);
-      const next = dbService.rejectUser(qaidUser, userId, note);
+      const next = dbService.rejectUser(currentUser, userId, note);
       setDbState(next);
       pushToast(
         'info',
@@ -248,9 +252,10 @@ export default function App() {
     reason: string;
     awardDate: string;
   }) => {
+    if (!currentUser || currentUser.role !== 'QAID') return;
     try {
       const recipient = dbState.users.find((u) => u.id === payload.userId);
-      const { state, award } = dbService.awardDiscretionaryPoints(qaidUser, payload);
+      const { state, award } = dbService.awardDiscretionaryPoints(currentUser, payload);
       setDbState(state);
       setDiscretionaryModalOpen(false);
       pushToast(
@@ -269,9 +274,10 @@ export default function App() {
     reason: string;
     awardDate: string;
   }) => {
+    if (!currentUser || currentUser.role !== 'QAID') return;
     try {
       const recipient = dbState.users.find((u) => u.id === payload.userId);
-      const { state } = dbService.issueRecognition(qaidUser, payload);
+      const { state } = dbService.issueRecognition(currentUser, payload);
       setDbState(state);
       setRecognitionModalOpen(false);
       pushToast(
@@ -285,8 +291,9 @@ export default function App() {
   };
 
   const handleFinaliseMonth = (monthKey: string) => {
+    if (!currentUser || currentUser.role !== 'QAID') return;
     try {
-      const next = dbService.finaliseMonth(qaidUser, monthKey);
+      const next = dbService.finaliseMonth(currentUser, monthKey);
       setDbState(next);
       pushToast(
         'success',
@@ -298,19 +305,22 @@ export default function App() {
     }
   };
 
-  const handleConfirmReset = () => {
-    const fresh = dbService.resetDemoData();
-    setDbState(fresh);
-    setSelectedKhadimId('usr_01');
-    setSessionMode('KHADIM');
-    setKhadimTab('dashboard');
-    setResetConfirmOpen(false);
-    pushToast(
-      'info',
-      'Demo Data Restored',
-      'All sample Khuddam, 4-month logs, pending registrations, and awards have been reset.'
+  // Unauthenticated view: Sign In / Registration Portal (Qaid view completely hidden)
+  if (!currentUser) {
+    return (
+      <>
+        <AuthPortalView
+          activeMonthKey={dbState.activeMonthKey}
+          onSignIn={handleSignIn}
+          onRegister={handleRegister}
+        />
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </>
     );
-  };
+  }
+
+  const isQaid = currentUser.role === 'QAID';
+  const isApprovedKhadim = currentUser.role === 'KHADIM' && currentUser.status === 'APPROVED';
 
   const khadimNavItems: { id: KhadimTab; label: string; icon: React.ReactNode }[] = [
     { id: 'dashboard', label: 'My Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
@@ -338,22 +348,20 @@ export default function App() {
   ];
 
   const breadcrumbLabel = (() => {
-    if (sessionMode === 'REGISTER') return 'Registration / Join MKA Rotherham';
-    if (sessionMode === 'QAID') {
+    if (isQaid) {
       const found = qaidNavItems.find((n) => n.id === qaidTab);
       return `Qaid / ${found?.label || 'Overview'}`;
     }
-    if (activeKhadim?.status !== 'APPROVED') {
-      return `Khadim / ${activeKhadim?.fullName || 'Account'}`;
+    if (!isApprovedKhadim) {
+      return `Account / ${currentUser.fullName}`;
     }
     const found = khadimNavItems.find((n) => n.id === khadimTab);
-    return `Khadim / ${found?.label || 'Dashboard'}`;
+    return `Tarbiyyat / ${found?.label || 'Dashboard'}`;
   })();
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-white border-r border-slate-200">
       <div>
-        {/* Brand Zone — clean 1-line wordmark */}
         <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
           <span className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
             MKA Rotherham
@@ -368,7 +376,6 @@ export default function App() {
           </button>
         </div>
 
-        {/* Period context */}
         <div className="border-b border-slate-100 px-5 py-3">
           <p className="text-xs font-medium text-slate-500">Tarbiyyat Management</p>
           <p className="mt-0.5 text-xs font-semibold text-emerald-800">
@@ -376,10 +383,8 @@ export default function App() {
           </p>
         </div>
 
-        {/* Navigation Links */}
         <nav className="space-y-1 p-3" aria-label="Primary navigation">
-          {sessionMode === 'KHADIM' &&
-            activeKhadim?.status === 'APPROVED' &&
+          {isApprovedKhadim &&
             khadimNavItems.map((item) => {
               const active = khadimTab === item.id;
               return (
@@ -404,7 +409,7 @@ export default function App() {
               );
             })}
 
-          {sessionMode === 'QAID' &&
+          {isQaid &&
             qaidNavItems.map((item) => {
               const active = qaidTab === item.id;
               return (
@@ -435,57 +440,28 @@ export default function App() {
                 </button>
               );
             })}
-
-          {(sessionMode === 'REGISTER' ||
-            (sessionMode === 'KHADIM' && activeKhadim?.status !== 'APPROVED')) && (
-            <button
-              type="button"
-              onClick={() => {
-                setSessionMode('REGISTER');
-                setMobileMenuOpen(false);
-              }}
-              className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap ${
-                sessionMode === 'REGISTER'
-                  ? 'bg-emerald-50 text-emerald-900 font-semibold'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <UserPlus className="h-4 w-4 text-emerald-700" />
-              <span>Khadim Sign-Up</span>
-            </button>
-          )}
         </nav>
       </div>
 
-      {/* Sidebar Footer: Active Session & Reset Demo */}
+      {/* Sidebar Footer: Signed-in User & Sign Out */}
       <div className="border-t border-slate-200 p-4 space-y-3">
         <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-          <p className="text-[11px] font-medium text-slate-500">Active Session</p>
+          <p className="text-[11px] font-medium text-slate-500">
+            {isQaid ? 'Qaid Majlis Rotherham' : 'Signed In Member'}
+          </p>
           <p className="mt-0.5 text-xs font-bold text-slate-900 truncate">
-            {sessionMode === 'QAID'
-              ? `${qaidUser.fullName} (Qaid)`
-              : sessionMode === 'REGISTER'
-              ? 'Prospective Khadim'
-              : activeKhadim?.fullName || 'Khadim'}
+            {currentUser.fullName}
           </p>
-          <p className="text-[11px] text-slate-500 truncate">
-            {sessionMode === 'QAID'
-              ? 'Administrator'
-              : sessionMode === 'REGISTER'
-              ? 'New Registration'
-              : activeKhadim?.status === 'APPROVED'
-              ? activeKhadim.area || 'Approved Khadim'
-              : `Status: ${activeKhadim?.status || 'PENDING'}`}
-          </p>
+          <p className="text-[11px] text-slate-500 truncate">{currentUser.email}</p>
         </div>
 
         <button
           type="button"
-          onClick={() => setResetConfirmOpen(true)}
-          className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap"
+          onClick={handleSignOut}
+          className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap"
         >
-          <RotateCcw className="h-3.5 w-3.5" />
-          <span>Reset Demo Data</span>
+          <LogOut className="h-3.5 w-3.5" />
+          <span>Sign Out</span>
         </button>
       </div>
     </div>
@@ -493,7 +469,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
-      {/* Desktop Sidebar (256px) */}
+      {/* Desktop Sidebar */}
       <aside className="hidden lg:block lg:w-64 lg:shrink-0 sticky top-0 h-screen">
         {sidebarContent}
       </aside>
@@ -528,91 +504,22 @@ export default function App() {
             </span>
           </div>
 
-          {/* Right: Prototype Role Switcher + Primary Action */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden md:flex items-center gap-1 rounded-lg bg-slate-100 p-1">
-              <button
-                type="button"
-                onClick={() => setSessionMode('KHADIM')}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                  sessionMode === 'KHADIM'
-                    ? 'bg-white text-emerald-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Khadim View
-              </button>
-              <button
-                type="button"
-                onClick={() => setSessionMode('QAID')}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                  sessionMode === 'QAID'
-                    ? 'bg-white text-blue-800 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Qaid View{pendingCount > 0 ? ` (${pendingCount})` : ''}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSessionMode('REGISTER')}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                  sessionMode === 'REGISTER'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Register
-              </button>
-            </div>
-
-            {sessionMode === 'KHADIM' && (
-              <select
-                aria-label="Impersonate Khadim account"
-                value={activeKhadim?.id || ''}
-                onChange={(e) => setSelectedKhadimId(e.target.value)}
-                className="h-9 max-w-[165px] sm:max-w-[200px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 focus:border-emerald-700 focus:outline-none"
-              >
-                {khadimUsers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.fullName}
-                    {u.status === 'PENDING'
-                      ? ' (Pending)'
-                      : u.status === 'REJECTED'
-                      ? ' (Rejected)'
-                      : ''}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {/* Mobile compact role switcher */}
-            <select
-              aria-label="Switch view mode"
-              value={sessionMode}
-              onChange={(e) => setSessionMode(e.target.value as SessionMode)}
-              className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-800 md:hidden"
-            >
-              <option value="KHADIM">Khadim</option>
-              <option value="QAID">Qaid ({pendingCount})</option>
-              <option value="REGISTER">Register</option>
-            </select>
-
-            {sessionMode === 'KHADIM' && activeKhadim?.status === 'APPROVED' && (
+            {isApprovedKhadim && (
               <button
                 type="button"
                 onClick={() => {
                   setEditingLog(null);
                   setActivityModalOpen(true);
                 }}
-                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 text-xs font-semibold text-white hover:bg-emerald-900 whitespace-nowrap shrink-0"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 text-xs font-semibold text-white hover:bg-emerald-900 whitespace-nowrap shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Log Activity</span>
               </button>
             )}
 
-            {sessionMode === 'QAID' && (
+            {isQaid && (
               <button
                 type="button"
                 onClick={() => {
@@ -620,49 +527,36 @@ export default function App() {
                   setDiscretionaryTargetUserId(undefined);
                   setDiscretionaryModalOpen(true);
                 }}
-                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 text-xs font-semibold text-white hover:bg-blue-800 whitespace-nowrap shrink-0"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 text-xs font-semibold text-white hover:bg-blue-800 whitespace-nowrap shrink-0"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>Award 100 pts</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 lg:hidden"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
+            </button>
           </div>
         </header>
 
         {/* Main Viewport */}
         <main className="mx-auto w-full max-w-[1200px] flex-1 p-4 sm:p-6 lg:p-8">
-          {sessionMode === 'REGISTER' && (
-            <RegistrationView
-              onRegister={handleRegister}
-              onSwitchToQaid={() => {
-                setSessionMode('QAID');
-                setQaidTab('approvals');
-              }}
-            />
+          {!isQaid && !isApprovedKhadim && (
+            <PendingApprovalScreen user={currentUser} onSignOut={handleSignOut} />
           )}
 
-          {sessionMode === 'KHADIM' && activeKhadim && activeKhadim.status !== 'APPROVED' && (
-            <PendingApprovalScreen
-              user={activeKhadim}
-              onSwitchToQaid={() => {
-                setSessionMode('QAID');
-                setQaidTab('approvals');
-              }}
-              onSelectAnotherUser={() => {
-                if (approvedKhuddam[0]) {
-                  setSelectedKhadimId(approvedKhuddam[0].id);
-                  setKhadimTab('dashboard');
-                }
-              }}
-            />
-          )}
-
-          {sessionMode === 'KHADIM' && activeKhadim && activeKhadim.status === 'APPROVED' && (
+          {isApprovedKhadim && (
             <>
               {khadimTab === 'dashboard' && (
                 <KhadimDashboardView
                   state={dbState}
-                  currentUser={activeKhadim}
+                  currentUser={currentUser}
                   todayDate={TODAY_DATE}
                   onQuickLog={handleQuickLog}
                   onOpenFullLogger={() => {
@@ -676,7 +570,7 @@ export default function App() {
               {khadimTab === 'history' && (
                 <ActivityHistoryView
                   state={dbState}
-                  currentUser={activeKhadim}
+                  currentUser={currentUser}
                   onOpenLogger={() => {
                     setEditingLog(null);
                     setActivityModalOpen(true);
@@ -693,7 +587,7 @@ export default function App() {
                 <LeaderboardsView
                   state={dbState}
                   viewerRole="KHADIM"
-                  currentUserId={activeKhadim.id}
+                  currentUserId={currentUser.id}
                 />
               )}
 
@@ -703,7 +597,7 @@ export default function App() {
             </>
           )}
 
-          {sessionMode === 'QAID' && (
+          {isQaid && (
             <>
               {qaidTab === 'overview' && (
                 <QaidOverviewView
@@ -769,13 +663,13 @@ export default function App() {
         </main>
       </div>
 
-      {/* Activity Logger / Editor Modal */}
-      {activeKhadim && (
+      {/* Activity Logger / Editor Modal (Approved Khadim only) */}
+      {isApprovedKhadim && (
         <ActivityModal
           open={activityModalOpen}
           state={dbState}
-          actor={activeKhadim}
-          targetUserId={activeKhadim.id}
+          actor={currentUser}
+          targetUserId={currentUser.id}
           editingLog={editingLog}
           defaultDate={TODAY_DATE}
           onClose={() => {
@@ -786,63 +680,31 @@ export default function App() {
         />
       )}
 
-      {/* Qaid Discretionary Award Modal */}
-      <DiscretionaryAwardModal
-        open={discretionaryModalOpen}
-        approvedKhuddam={approvedKhuddam}
-        defaultUserId={discretionaryTargetUserId}
-        defaultTier={discretionaryDefaultTier}
-        defaultDate={TODAY_DATE}
-        onClose={() => setDiscretionaryModalOpen(false)}
-        onSubmit={handleAwardDiscretionary}
-      />
-
-      {/* Qaid Recognition Modal */}
-      <RecognitionModal
-        open={recognitionModalOpen}
-        approvedKhuddam={approvedKhuddam}
-        defaultUserId={recognitionTargetUserId}
-        defaultDate={TODAY_DATE}
-        onClose={() => setRecognitionModalOpen(false)}
-        onSubmit={handleIssueRecognition}
-      />
-
-      {/* Reset Demo Data Confirmation Modal */}
-      {resetConfirmOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reset-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-        >
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
-            <h2 id="reset-dialog-title" className="text-base font-bold text-slate-900">
-              Reset Demo Data?
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              This will restore the initial MKA Rotherham sample dataset across September–December 2026 and clear any newly created registrations, logs, or awards in this browser.
-            </p>
-            <div className="mt-5 flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setResetConfirmOpen(false)}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmReset}
-                className="h-9 rounded-lg bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700"
-              >
-                Restore Initial Data
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Qaid Discretionary Award Modal (Qaid only) */}
+      {isQaid && (
+        <DiscretionaryAwardModal
+          open={discretionaryModalOpen}
+          approvedKhuddam={approvedKhuddam}
+          defaultUserId={discretionaryTargetUserId}
+          defaultTier={discretionaryDefaultTier}
+          defaultDate={TODAY_DATE}
+          onClose={() => setDiscretionaryModalOpen(false)}
+          onSubmit={handleAwardDiscretionary}
+        />
       )}
 
-      {/* Toast Notifications */}
+      {/* Qaid Recognition Modal (Qaid only) */}
+      {isQaid && (
+        <RecognitionModal
+          open={recognitionModalOpen}
+          approvedKhuddam={approvedKhuddam}
+          defaultUserId={recognitionTargetUserId}
+          defaultDate={TODAY_DATE}
+          onClose={() => setRecognitionModalOpen(false)}
+          onSubmit={handleIssueRecognition}
+        />
+      )}
+
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
