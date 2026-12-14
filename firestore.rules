@@ -1,0 +1,227 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['id', 'fullName', 'username', 'role', 'status', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id', 'fullName', 'username', 'role', 'status',
+          'area', 'rejectionNote', 'createdAt', 'approvedBy', 'approvedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        isValidId(data.username) &&
+        data.role in ['KHADIM', 'QAID'] &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+        data.createdAt is string && data.createdAt.size() <= 40 &&
+        isOptionalString(data, 'area', 100) &&
+        isOptionalString(data, 'rejectionNote', 300) &&
+        isOptionalString(data, 'approvedBy', 64) &&
+        isOptionalString(data, 'approvedAt', 40);
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['id', 'userId', 'email', 'passwordHash', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'email', 'phone', 'passwordHash', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.userId) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 150 &&
+        data.passwordHash is string && data.passwordHash.size() >= 4 && data.passwordHash.size() <= 64 &&
+        data.createdAt is string && data.createdAt.size() <= 40 &&
+        isOptionalString(data, 'phone', 30);
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'category', 'activityCode', 'activityLabel',
+          'quantity', 'unitPoints', 'totalPoints', 'activityDate', 'monthKey', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'category', 'activityCode', 'activityLabel',
+          'quantity', 'unitPoints', 'totalPoints', 'activityDate', 'monthKey', 'notes', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.userId) &&
+        data.category in ['TARBIYYAT_SALAT', 'AITMAAD', 'TALIM', 'SEJ', 'WEA', 'KEK', 'MAAL'] &&
+        data.activityCode is string && data.activityCode.size() >= 2 && data.activityCode.size() <= 50 &&
+        data.activityLabel is string && data.activityLabel.size() >= 2 && data.activityLabel.size() <= 160 &&
+        data.quantity is number && data.quantity >= 1 && data.quantity <= 5 &&
+        data.unitPoints is number && data.unitPoints >= 1 && data.unitPoints <= 30 &&
+        data.totalPoints is number && data.totalPoints >= 1 && data.totalPoints <= 30 &&
+        data.activityDate is string && data.activityDate.size() == 10 && data.activityDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.monthKey is string && data.monthKey.size() == 7 && data.monthKey.matches('^\\d{4}-\\d{2}$') &&
+        data.createdAt is string && data.createdAt.size() <= 40 &&
+        isOptionalString(data, 'notes', 200);
+    }
+
+    function isValidAward(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'awardType', 'points', 'reason', 'awardDate', 'monthKey', 'awardedBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'awardType', 'badgeCategory', 'points', 'reason', 'awardDate', 'monthKey', 'awardedBy', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.userId) &&
+        data.awardType in [
+          'DISCRETIONARY_100', 'DISCRETIONARY_20', 'RECOGNITION',
+          'MONTHLY_GOLD', 'MONTHLY_SILVER', 'MONTHLY_BRONZE'
+        ] &&
+        data.points in [0, 20, 100] &&
+        data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 400 &&
+        data.awardDate is string && data.awardDate.size() == 10 && data.awardDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.monthKey is string && data.monthKey.size() == 7 && data.monthKey.matches('^\\d{4}-\\d{2}$') &&
+        isValidId(data.awardedBy) &&
+        data.createdAt is string && data.createdAt.size() <= 40 &&
+        (!('badgeCategory' in data) || data.badgeCategory == null || (data.badgeCategory is string && data.badgeCategory.size() <= 80));
+    }
+
+    function isValidStanding(data) {
+      return data.keys().hasAll(['id', 'monthKey', 'status']) &&
+        data.keys().hasOnly(['id', 'monthKey', 'status', 'finalisedAt']) &&
+        isValidId(data.id) &&
+        data.monthKey is string && data.monthKey.size() == 7 && data.monthKey.matches('^\\d{4}-\\d{2}$') &&
+        data.status in ['ACTIVE', 'CLOSED'] &&
+        isOptionalString(data, 'finalisedAt', 40);
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorId', 'actorRole', 'action', 'targetId', 'summary', 'timestamp']) &&
+        data.keys().hasOnly(['id', 'actorId', 'actorRole', 'action', 'targetId', 'summary', 'timestamp']) &&
+        isValidId(data.id) &&
+        isValidId(data.actorId) &&
+        data.actorRole in ['KHADIM', 'QAID', 'SYSTEM'] &&
+        data.action in [
+          'REGISTER_USER', 'APPROVE_USER', 'REJECT_USER',
+          'LOG_ACTIVITY', 'UPDATE_ACTIVITY', 'DELETE_ACTIVITY',
+          'AWARD_DISCRETIONARY_100', 'AWARD_DISCRETIONARY_20',
+          'ISSUE_RECOGNITION', 'FINALISE_MONTH'
+        ] &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 64 &&
+        data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 400 &&
+        data.timestamp is string && data.timestamp.size() <= 40;
+    }
+
+    // Connection check doc used at startup
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Public-safe member profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if request.query.limit is int && request.query.limit <= 300;
+      allow create: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().id == userId &&
+        (
+          (incoming().role == 'KHADIM' && incoming().status == 'PENDING') ||
+          (userId == 'usr_qaid_01' && incoming().role == 'QAID' && incoming().status == 'APPROVED')
+        );
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedBy', 'approvedAt', 'rejectionNote']) &&
+        (!('approvedBy' in incoming()) || get(/databases/$(database)/documents/users/$(incoming().approvedBy)).data.role == 'QAID');
+      allow delete: if false;
+    }
+
+    // Isolated credentials and contact PII
+    match /user_accounts/{accountId} {
+      allow get: if isValidId(accountId);
+      allow list: if request.query.limit is int && request.query.limit <= 300;
+      allow create: if isValidId(accountId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().id == accountId &&
+        (
+          exists(/databases/$(database)/documents/users/$(incoming().userId)) ||
+          existsAfter(/databases/$(database)/documents/users/$(incoming().userId))
+        );
+      allow update, delete: if false;
+    }
+
+    // Activity logs
+    match /activity_logs/{logId} {
+      allow get: if isValidId(logId);
+      allow list: if request.query.limit is int && request.query.limit <= 1000;
+      allow create: if isValidId(logId) &&
+        isValidActivityLog(incoming()) &&
+        incoming().id == logId &&
+        exists(/databases/$(database)/documents/users/$(incoming().userId)) &&
+        get(/databases/$(database)/documents/users/$(incoming().userId)).data.status == 'APPROVED';
+      allow update: if isValidId(logId) &&
+        isValidActivityLog(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'activityCode', 'activityLabel',
+          'quantity', 'unitPoints', 'totalPoints', 'activityDate', 'monthKey', 'notes'
+        ]);
+      allow delete: if isValidId(logId) && existing().userId is string;
+    }
+
+    // Discretionary awards, recognitions & monthly medals
+    match /discretionary_awards/{awardId} {
+      allow get: if isValidId(awardId);
+      allow list: if request.query.limit is int && request.query.limit <= 500;
+      allow create: if isValidId(awardId) &&
+        isValidAward(incoming()) &&
+        incoming().id == awardId &&
+        exists(/databases/$(database)/documents/users/$(incoming().userId)) &&
+        exists(/databases/$(database)/documents/users/$(incoming().awardedBy)) &&
+        get(/databases/$(database)/documents/users/$(incoming().awardedBy)).data.role == 'QAID';
+      allow update: if false;
+      allow delete: if isValidId(awardId) &&
+        existing().awardType in ['MONTHLY_GOLD', 'MONTHLY_SILVER', 'MONTHLY_BRONZE'];
+    }
+
+    // Monthly standings snapshots
+    match /monthly_standings/{standingId} {
+      allow get: if isValidId(standingId);
+      allow list: if request.query.limit is int && request.query.limit <= 60;
+      allow create: if isValidId(standingId) &&
+        isValidStanding(incoming()) &&
+        incoming().id == standingId;
+      allow update: if isValidId(standingId) &&
+        isValidStanding(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().monthKey == existing().monthKey &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'finalisedAt']);
+      allow delete: if false;
+    }
+
+    // Append-only audit logs
+    match /audit_logs/{auditId} {
+      allow get: if isValidId(auditId);
+      allow list: if request.query.limit is int && request.query.limit <= 200;
+      allow create: if isValidId(auditId) &&
+        isValidAuditLog(incoming()) &&
+        incoming().id == auditId;
+      allow update, delete: if false;
+    }
+  }
+}

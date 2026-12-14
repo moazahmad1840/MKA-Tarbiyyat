@@ -1,4 +1,5 @@
 import { Award, Check, Plus, Sparkles, Trophy } from 'lucide-react';
+import { useMemo } from 'react';
 import { ACTIVITY_RULES, CATEGORY_META, formatMonthLabel, formatShortDate } from '../../data/rules';
 import {
   computeCumulativeRankings,
@@ -15,6 +16,7 @@ interface KhadimDashboardViewProps {
   state: DatabaseState;
   currentUser: User;
   todayDate: string;
+  isBusy?: boolean;
   onQuickLog: (activityCode: string) => void;
   onOpenFullLogger: () => void;
   onNavigateTab: (tab: 'history' | 'leaderboards' | 'awards') => void;
@@ -24,49 +26,78 @@ export function KhadimDashboardView({
   state,
   currentUser,
   todayDate,
+  isBusy = false,
   onQuickLog,
   onOpenFullLogger,
   onNavigateTab,
 }: KhadimDashboardViewProps) {
-  const monthlyRankings = computeMonthlyRankings(state, state.activeMonthKey);
-  const cumulativeRankings = computeCumulativeRankings(state);
-
-  const myMonthly = monthlyRankings.find((r) => r.userId === currentUser.id);
-  const myCumulative = cumulativeRankings.find((r) => r.userId === currentUser.id);
-
-  // Compute points behind the next higher rank
-  let rankProgressHint = 'Log activities to join the standings';
-  if (myMonthly) {
-    if (myMonthly.rank === 1 && myMonthly.totalPoints > 0) {
-      rankProgressHint = myMonthly.isTied ? 'Tied for 1st place' : 'Leading 1st place';
-    } else if (myMonthly.totalPoints === 0) {
-      rankProgressHint = 'Log your first activity this month';
-    } else {
-      const above = [...monthlyRankings]
-        .reverse()
-        .find((r) => r.totalPoints > myMonthly.totalPoints);
-      if (above) {
-        const diff = Math.round((above.totalPoints - myMonthly.totalPoints) * 2) / 2;
-        rankProgressHint = `${formatPoints(diff)} pts behind #${above.rank}`;
-      }
-    }
-  }
-
-  const todaySalatCount = getDailySalatCount(state, currentUser.id, todayDate);
-  const todayQuranLogged = state.activityLogs.some(
-    (l) =>
-      l.userId === currentUser.id &&
-      l.activityDate === todayDate &&
-      l.activityCode === 'DAILY_QURAN'
+  const monthlyRankings = useMemo(
+    () => computeMonthlyRankings(state, state.activeMonthKey),
+    [state]
+  );
+  const cumulativeRankings = useMemo(
+    () => computeCumulativeRankings(state),
+    [state]
   );
 
-  const myRecentLogs = state.activityLogs
-    .filter((l) => l.userId === currentUser.id)
-    .slice(0, 6);
+  const myMonthly = useMemo(
+    () => monthlyRankings.find((r) => r.userId === currentUser.id),
+    [monthlyRankings, currentUser.id]
+  );
+  const myCumulative = useMemo(
+    () => cumulativeRankings.find((r) => r.userId === currentUser.id),
+    [cumulativeRankings, currentUser.id]
+  );
 
-  const myRecognitionsAndAwards = state.discretionaryAwards
-    .filter((a) => a.userId === currentUser.id)
-    .sort((a, b) => b.awardDate.localeCompare(a.awardDate));
+  // Compute points behind the next higher rank
+  const rankProgressHint = useMemo(() => {
+    if (!myMonthly) return 'Log activities to join the standings';
+    if (myMonthly.rank === 1 && myMonthly.totalPoints > 0) {
+      return myMonthly.isTied ? 'Tied for 1st place' : 'Leading 1st place';
+    }
+    if (myMonthly.totalPoints === 0) {
+      return 'Log your first activity this month';
+    }
+    const above = [...monthlyRankings]
+      .reverse()
+      .find((r) => r.totalPoints > myMonthly.totalPoints);
+    if (above) {
+      const diff = Math.round((above.totalPoints - myMonthly.totalPoints) * 2) / 2;
+      return `${formatPoints(diff)} pts behind #${above.rank}`;
+    }
+    return 'Log activities to join the standings';
+  }, [myMonthly, monthlyRankings]);
+
+  const todaySalatCount = useMemo(
+    () => getDailySalatCount(state, currentUser.id, todayDate),
+    [state, currentUser.id, todayDate]
+  );
+  const todayQuranLogged = useMemo(
+    () =>
+      state.activityLogs.some(
+        (l) =>
+          l.userId === currentUser.id &&
+          l.activityDate === todayDate &&
+          l.activityCode === 'DAILY_QURAN'
+      ),
+    [state.activityLogs, currentUser.id, todayDate]
+  );
+
+  const myRecentLogs = useMemo(
+    () =>
+      state.activityLogs
+        .filter((l) => l.userId === currentUser.id)
+        .slice(0, 6),
+    [state.activityLogs, currentUser.id]
+  );
+
+  const myRecognitionsAndAwards = useMemo(
+    () =>
+      state.discretionaryAwards
+        .filter((a) => a.userId === currentUser.id)
+        .sort((a, b) => b.awardDate.localeCompare(a.awardDate)),
+    [state.discretionaryAwards, currentUser.id]
+  );
 
   const totalMedals =
     (myCumulative?.goldCount || 0) +
@@ -181,7 +212,7 @@ export function KhadimDashboardView({
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <button
                   type="button"
-                  disabled={todaySalatCount >= 5}
+                  disabled={isBusy || todaySalatCount >= 5}
                   onClick={() => onQuickLog('SALAT_MOSQUE')}
                   className="flex h-10 items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:border-emerald-700 hover:bg-emerald-50/50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -190,7 +221,7 @@ export function KhadimDashboardView({
                 </button>
                 <button
                   type="button"
-                  disabled={todaySalatCount >= 5}
+                  disabled={isBusy || todaySalatCount >= 5}
                   onClick={() => onQuickLog('SALAT_CONG_HOME')}
                   className="flex h-10 items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:border-emerald-700 hover:bg-emerald-50/50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -199,7 +230,7 @@ export function KhadimDashboardView({
                 </button>
                 <button
                   type="button"
-                  disabled={todaySalatCount >= 5}
+                  disabled={isBusy || todaySalatCount >= 5}
                   onClick={() => onQuickLog('SALAT_HOME')}
                   className="flex h-10 items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:border-emerald-700 hover:bg-emerald-50/50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -223,8 +254,9 @@ export function KhadimDashboardView({
               ) : (
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={() => onQuickLog('DAILY_QURAN')}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 text-xs font-semibold text-white hover:bg-emerald-900 whitespace-nowrap shrink-0"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 text-xs font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Log Recitation (+2 pts)</span>
@@ -238,22 +270,25 @@ export function KhadimDashboardView({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={() => onQuickLog('THIS_WEEK_HUZOOR')}
-                  className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0"
+                  className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   + This Week with Huzoor (2.5 pts)
                 </button>
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={() => onQuickLog('FRIDAY_SERMON_LIVE')}
-                  className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0"
+                  className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   + Live Friday Sermon (5 pts)
                 </button>
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={() => onQuickLog('SEJ_INDIVIDUAL')}
-                  className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0"
+                  className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   + Individual SeJ (2.5 pts)
                 </button>

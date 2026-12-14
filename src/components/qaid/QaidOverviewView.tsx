@@ -1,4 +1,5 @@
 import { ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
+import { useMemo } from 'react';
 import { formatMonthLabel, formatShortDate } from '../../data/rules';
 import {
   computeMonthlyRankings,
@@ -23,38 +24,55 @@ export function QaidOverviewView({
   onOpenDiscretionary,
   onOpenRecognition,
 }: QaidOverviewViewProps) {
-  const approvedKhuddam = state.users.filter(
-    (u) => u.role === 'KHADIM' && u.status === 'APPROVED'
+  const approvedKhuddam = useMemo(
+    () => state.users.filter((u) => u.role === 'KHADIM' && u.status === 'APPROVED'),
+    [state.users]
   );
-  const pendingUsers = state.users.filter((u) => u.status === 'PENDING');
-
-  const activeRankings = computeMonthlyRankings(state, state.activeMonthKey);
-  const activeTotalPoints = roundHalf(
-    activeRankings.reduce((sum, r) => sum + r.totalPoints, 0)
-  );
-  const activeParticipants = activeRankings.filter((r) => r.totalPoints > 0).length;
-
-  const discretionaryAwards = state.discretionaryAwards.filter(
-    (a) => a.awardType === 'DISCRETIONARY_100' || a.awardType === 'DISCRETIONARY_20'
+  const pendingUsers = useMemo(
+    () => state.users.filter((u) => u.status === 'PENDING'),
+    [state.users]
   );
 
-  const monthKeys = getAllMonthKeys(state);
-  const trendData = monthKeys.map((mk) => {
-    const rankings = computeMonthlyRankings(state, mk);
-    const activityPoints = roundHalf(rankings.reduce((s, r) => s + r.activityPoints, 0));
-    const discretionaryPoints = roundHalf(
-      rankings.reduce((s, r) => s + r.discretionaryPoints, 0)
-    );
-    const totalPoints = roundHalf(activityPoints + discretionaryPoints);
-    return {
-      monthKey: mk,
-      activityPoints,
-      discretionaryPoints,
-      totalPoints,
-    };
-  });
+  const activeRankings = useMemo(
+    () => computeMonthlyRankings(state, state.activeMonthKey),
+    [state]
+  );
+  const activeTotalPoints = useMemo(
+    () => roundHalf(activeRankings.reduce((sum, r) => sum + r.totalPoints, 0)),
+    [activeRankings]
+  );
+  const activeParticipants = useMemo(
+    () => activeRankings.filter((r) => r.totalPoints > 0).length,
+    [activeRankings]
+  );
 
-  const recentAudits = state.auditLogs.slice(0, 6);
+  const discretionaryAwards = useMemo(
+    () =>
+      state.discretionaryAwards.filter(
+        (a) => a.awardType === 'DISCRETIONARY_100' || a.awardType === 'DISCRETIONARY_20'
+      ),
+    [state.discretionaryAwards]
+  );
+
+  const trendData = useMemo(() => {
+    const monthKeys = getAllMonthKeys(state);
+    return monthKeys.map((mk) => {
+      const rankings = computeMonthlyRankings(state, mk);
+      const activityPoints = roundHalf(rankings.reduce((s, r) => s + r.activityPoints, 0));
+      const discretionaryPoints = roundHalf(
+        rankings.reduce((s, r) => s + r.discretionaryPoints, 0)
+      );
+      const totalPoints = roundHalf(activityPoints + discretionaryPoints);
+      return {
+        monthKey: mk,
+        activityPoints,
+        discretionaryPoints,
+        totalPoints,
+      };
+    });
+  }, [state]);
+
+  const recentAudits = useMemo(() => state.auditLogs.slice(0, 6), [state.auditLogs]);
 
   return (
     <div className="space-y-6">

@@ -1,0 +1,343 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe MKA Rotherham member profile and status record (PII excluded).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["KHADIM", "QAID"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"]
+        },
+        "area": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "rejectionNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "approvedBy": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": ["id", "fullName", "username", "role", "status", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Isolated account credentials and contact PII keyed by normalized email ID.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": ["id", "userId", "email", "passwordHash", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Individual Tarbiyyat activity entry logged by an approved Khadim.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["TARBIYYAT_SALAT", "AITMAAD", "TALIM", "SEJ", "WEA", "KEK", "MAAL"]
+        },
+        "activityCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "activityLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unitPoints": {
+          "type": "number"
+        },
+        "totalPoints": {
+          "type": "number"
+        },
+        "activityDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "monthKey": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$",
+          "maxLength": 7
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "category",
+        "activityCode",
+        "activityLabel",
+        "quantity",
+        "unitPoints",
+        "totalPoints",
+        "activityDate",
+        "monthKey",
+        "createdAt"
+      ]
+    },
+    "DiscretionaryAward": {
+      "title": "DiscretionaryAward",
+      "description": "Qaid discretionary points, participation recognitions, and finalised monthly medals.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "awardType": {
+          "type": "string",
+          "enum": [
+            "DISCRETIONARY_100",
+            "DISCRETIONARY_20",
+            "RECOGNITION",
+            "MONTHLY_GOLD",
+            "MONTHLY_SILVER",
+            "MONTHLY_BRONZE"
+          ]
+        },
+        "badgeCategory": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "points": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "awardDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "monthKey": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$",
+          "maxLength": 7
+        },
+        "awardedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": ["id", "userId", "awardType", "points", "reason", "awardDate", "monthKey", "awardedBy", "createdAt"]
+    },
+    "MonthlyStandingSnapshot": {
+      "title": "MonthlyStandingSnapshot",
+      "description": "Monthly competition period status and archived finalisation metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "monthKey": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$",
+          "maxLength": 7
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "CLOSED"]
+        },
+        "finalisedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": ["id", "monthKey", "status"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable chronological audit trail entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["KHADIM", "QAID", "SYSTEM"]
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "REGISTER_USER",
+            "APPROVE_USER",
+            "REJECT_USER",
+            "LOG_ACTIVITY",
+            "UPDATE_ACTIVITY",
+            "DELETE_ACTIVITY",
+            "AWARD_DISCRETIONARY_100",
+            "AWARD_DISCRETIONARY_20",
+            "ISSUE_RECOGNITION",
+            "FINALISE_MONTH"
+          ]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": ["id", "actorId", "actorRole", "action", "targetId", "summary", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe member directory and approval statuses."
+    },
+    "/user_accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Isolated email, phone, and password hash records."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Member Tarbiyyat activity logs."
+    },
+    "/discretionary_awards/{awardId}": {
+      "schema": { "$ref": "#/entities/DiscretionaryAward" },
+      "description": "Official Awards Ledger records."
+    },
+    "/monthly_standings/{standingId}": {
+      "schema": { "$ref": "#/entities/MonthlyStandingSnapshot" },
+      "description": "Monthly competition state and finalisation records."
+    },
+    "/audit_logs/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Append-only audit log entries."
+    }
+  }
+}

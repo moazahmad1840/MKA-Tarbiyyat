@@ -17,7 +17,7 @@ interface ActivityModalProps {
     quantity: number;
     activityDate: string;
     notes?: string;
-  }) => void;
+  }) => Promise<void> | void;
 }
 
 export function ActivityModal({
@@ -35,6 +35,7 @@ export function ActivityModal({
   const [quantity, setQuantity] = useState<number>(1);
   const [activityDate, setActivityDate] = useState<string>(defaultDate);
   const [notes, setNotes] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
     if (!open) return;
@@ -91,15 +92,20 @@ export function ActivityModal({
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!liveValidation.valid) return;
-    onSubmit({
-      activityCode: selectedRule.code,
-      quantity: effectiveQty,
-      activityDate,
-      notes: notes.trim() || undefined,
-    });
+    if (!liveValidation.valid || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await onSubmit({
+        activityCode: selectedRule.code,
+        quantity: effectiveQty,
+        activityDate,
+        notes: notes.trim() || undefined,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Restrict Khuddam date picker to active competition month
@@ -285,10 +291,10 @@ export function ActivityModal({
               </button>
               <button
                 type="submit"
-                disabled={!liveValidation.valid}
+                disabled={!liveValidation.valid || isSubmitting}
                 className="h-10 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
               >
-                {editingLog ? 'Save Changes' : 'Log Activity'}
+                {isSubmitting ? 'Saving...' : editingLog ? 'Save Changes' : 'Log Activity'}
               </button>
             </div>
           </div>

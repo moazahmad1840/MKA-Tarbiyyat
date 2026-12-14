@@ -6,14 +6,14 @@ import { StatusMarker } from '../ui/Badges';
 
 interface AuthPortalViewProps {
   activeMonthKey: string;
-  onSignIn: (email: string, password: string) => void;
+  onSignIn: (email: string, password: string) => Promise<void> | void;
   onRegister: (payload: {
     fullName: string;
     email: string;
     phone?: string;
     area?: string;
     password: string;
-  }) => void;
+  }) => Promise<void> | void;
 }
 
 export function AuthPortalView({
@@ -27,6 +27,7 @@ export function AuthPortalView({
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
   // Registration state
   const [fullName, setFullName] = useState('');
@@ -35,22 +36,29 @@ export function AuthPortalView({
   const [area, setArea] = useState(ROTHERHAM_AREAS[0]);
   const [regPassword, setRegPassword] = useState('');
   const [regError, setRegError] = useState('');
+  const [isRegistering, setIsRegistering] = useState(false);
 
-  const handleSignInSubmit = (e: React.FormEvent) => {
+  const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSigningIn) return;
     setLoginError('');
+    setIsSigningIn(true);
     try {
-      onSignIn(loginEmail, loginPassword);
+      await onSignIn(loginEmail, loginPassword);
     } catch (err) {
       setLoginError(err instanceof Error ? err.message : 'Unable to sign in.');
+    } finally {
+      setIsSigningIn(false);
     }
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isRegistering) return;
     setRegError('');
+    setIsRegistering(true);
     try {
-      onRegister({
+      await onRegister({
         fullName,
         email: regEmail,
         phone,
@@ -63,6 +71,8 @@ export function AuthPortalView({
       setRegPassword('');
     } catch (err) {
       setRegError(err instanceof Error ? err.message : 'Unable to submit registration.');
+    } finally {
+      setIsRegistering(false);
     }
   };
 
@@ -168,9 +178,10 @@ export function AuthPortalView({
                 <div className="border-t border-slate-100 pt-4">
                   <button
                     type="submit"
-                    className="h-10 w-full rounded-lg bg-emerald-800 px-5 text-sm font-semibold text-white hover:bg-emerald-900"
+                    disabled={isSigningIn}
+                    className="h-10 w-full rounded-lg bg-emerald-800 px-5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Sign In
+                    {isSigningIn ? 'Signing In...' : 'Sign In'}
                   </button>
                 </div>
               </form>
@@ -274,9 +285,10 @@ export function AuthPortalView({
                 <div className="border-t border-slate-100 pt-4">
                   <button
                     type="submit"
-                    className="h-10 w-full rounded-lg bg-emerald-800 px-5 text-sm font-semibold text-white hover:bg-emerald-900"
+                    disabled={isRegistering}
+                    className="h-10 w-full rounded-lg bg-emerald-800 px-5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Submit Registration
+                    {isRegistering ? 'Submitting Registration...' : 'Submit Registration'}
                   </button>
                 </div>
               </form>

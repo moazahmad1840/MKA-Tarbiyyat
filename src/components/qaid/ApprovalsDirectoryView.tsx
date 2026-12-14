@@ -13,8 +13,8 @@ import { AwardTypeMarker, StatusMarker } from '../ui/Badges';
 
 interface ApprovalsDirectoryViewProps {
   state: DatabaseState;
-  onApproveUser: (userId: string) => void;
-  onRejectUser: (userId: string, note?: string) => void;
+  onApproveUser: (userId: string) => Promise<void> | void;
+  onRejectUser: (userId: string, note?: string) => Promise<void> | void;
   onRecogniseUser: (userId: string) => void;
   onAwardDiscretionaryUser: (userId: string) => void;
 }
@@ -30,6 +30,7 @@ export function ApprovalsDirectoryView({
   const [rejectingUser, setRejectingUser] = useState<User | null>(null);
   const [rejectionNote, setRejectionNote] = useState('');
   const [inspectingUser, setInspectingUser] = useState<User | null>(null);
+  const [busyUserId, setBusyUserId] = useState<string | null>(null);
 
   const pendingUsers = useMemo(
     () =>
@@ -64,12 +65,27 @@ export function ApprovalsDirectoryView({
     return Object.fromEntries(rankings.map((r) => [r.userId, r]));
   }, [state]);
 
-  const handleConfirmReject = (e: React.FormEvent) => {
+  const handleApproveClick = async (userId: string) => {
+    if (busyUserId) return;
+    setBusyUserId(userId);
+    try {
+      await onApproveUser(userId);
+    } finally {
+      setBusyUserId(null);
+    }
+  };
+
+  const handleConfirmReject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rejectingUser) return;
-    onRejectUser(rejectingUser.id, rejectionNote.trim() || undefined);
-    setRejectingUser(null);
-    setRejectionNote('');
+    if (!rejectingUser || busyUserId) return;
+    setBusyUserId(rejectingUser.id);
+    try {
+      await onRejectUser(rejectingUser.id, rejectionNote.trim() || undefined);
+      setRejectingUser(null);
+      setRejectionNote('');
+    } finally {
+      setBusyUserId(null);
+    }
   };
 
   return (
@@ -114,19 +130,21 @@ export function ApprovalsDirectoryView({
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => onApproveUser(applicant.id)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 text-xs font-semibold text-white hover:bg-emerald-900 whitespace-nowrap shrink-0"
+                    disabled={busyUserId === applicant.id}
+                    onClick={() => void handleApproveClick(applicant.id)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 text-xs font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap shrink-0"
                   >
                     <Check className="h-3.5 w-3.5" />
-                    <span>Approve</span>
+                    <span>{busyUserId === applicant.id ? 'Approving...' : 'Approve'}</span>
                   </button>
                   <button
                     type="button"
+                    disabled={busyUserId === applicant.id}
                     onClick={() => {
                       setRejectingUser(applicant);
                       setRejectionNote('');
                     }}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 text-xs font-semibold text-red-700 hover:bg-red-50 whitespace-nowrap shrink-0"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap shrink-0"
                   >
                     <X className="h-3.5 w-3.5" />
                     <span>Reject</span>

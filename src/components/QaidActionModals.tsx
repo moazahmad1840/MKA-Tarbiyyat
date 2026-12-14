@@ -15,7 +15,7 @@ interface DiscretionaryAwardModalProps {
     tier: 'DISCRETIONARY_100' | 'DISCRETIONARY_20';
     reason: string;
     awardDate: string;
-  }) => void;
+  }) => Promise<void> | void;
 }
 
 export function DiscretionaryAwardModal({
@@ -32,6 +32,7 @@ export function DiscretionaryAwardModal({
   const [reason, setReason] = useState<string>('');
   const [awardDate, setAwardDate] = useState<string>(defaultDate);
   const [error, setError] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
     if (!open) return;
@@ -46,8 +47,9 @@ export function DiscretionaryAwardModal({
 
   const impactMonth = awardDate ? formatMonthLabel(awardDate.slice(0, 7)) : '';
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!userId) {
       setError('Please select a recipient Khadim.');
       return;
@@ -60,7 +62,12 @@ export function DiscretionaryAwardModal({
       setError('Please select an award date.');
       return;
     }
-    onSubmit({ userId, tier, reason: reason.trim(), awardDate });
+    setIsSubmitting(true);
+    try {
+      await onSubmit({ userId, tier, reason: reason.trim(), awardDate });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -201,9 +208,12 @@ export function DiscretionaryAwardModal({
             </button>
             <button
               type="submit"
-              className="h-10 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 whitespace-nowrap shrink-0"
+              disabled={isSubmitting}
+              className="h-10 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
             >
-              Confirm Award (+{tier === 'DISCRETIONARY_100' ? 100 : 20} pts)
+              {isSubmitting
+                ? 'Recording Award...'
+                : `Confirm Award (+${tier === 'DISCRETIONARY_100' ? 100 : 20} pts)`}
             </button>
           </div>
         </form>
@@ -223,7 +233,7 @@ interface RecognitionModalProps {
     badgeCategory: RecognitionCategory;
     reason: string;
     awardDate: string;
-  }) => void;
+  }) => Promise<void> | void;
 }
 
 export function RecognitionModal({
@@ -239,6 +249,7 @@ export function RecognitionModal({
   const [reason, setReason] = useState<string>('');
   const [awardDate, setAwardDate] = useState<string>(defaultDate);
   const [error, setError] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
     if (!open) return;
@@ -251,8 +262,9 @@ export function RecognitionModal({
 
   if (!open) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!userId) {
       setError('Please select a Khadim.');
       return;
@@ -261,7 +273,12 @@ export function RecognitionModal({
       setError('Please enter a recognition note of at least 5 characters.');
       return;
     }
-    onSubmit({ userId, badgeCategory, reason: reason.trim(), awardDate });
+    setIsSubmitting(true);
+    try {
+      await onSubmit({ userId, badgeCategory, reason: reason.trim(), awardDate });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -385,9 +402,10 @@ export function RecognitionModal({
             </button>
             <button
               type="submit"
-              className="h-10 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900 whitespace-nowrap shrink-0"
+              disabled={isSubmitting}
+              className="h-10 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
             >
-              Publish Recognition
+              {isSubmitting ? 'Publishing...' : 'Publish Recognition'}
             </button>
           </div>
         </form>

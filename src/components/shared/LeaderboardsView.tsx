@@ -1,5 +1,5 @@
 import { Award, Calendar, CheckCircle2, Medal, Trophy } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ACTIVITY_CATEGORIES, CATEGORY_META, formatMonthLabel, formatShortDate } from '../../data/rules';
 import {
   computeCumulativeRankings,
@@ -17,7 +17,7 @@ interface LeaderboardsViewProps {
   viewerRole: UserRole;
   currentUserId?: string;
   initialSubTab?: 'current' | 'cumulative' | 'historical';
-  onFinaliseMonth?: (monthKey: string) => void;
+  onFinaliseMonth?: (monthKey: string) => Promise<void> | void;
 }
 
 export function LeaderboardsView({
@@ -28,29 +28,63 @@ export function LeaderboardsView({
   onFinaliseMonth,
 }: LeaderboardsViewProps) {
   const [subTab, setSubTab] = useState<'current' | 'cumulative' | 'historical'>(initialSubTab);
+  const [isFinalising, setIsFinalising] = useState(false);
 
-  const allMonths = getAllMonthKeys(state).reverse(); // latest first
-  const pastMonths = allMonths.filter((m) => m !== state.activeMonthKey);
+  const allMonths = useMemo(() => getAllMonthKeys(state).reverse(), [state]);
+  const pastMonths = useMemo(
+    () => allMonths.filter((m) => m !== state.activeMonthKey),
+    [allMonths, state.activeMonthKey]
+  );
   const [selectedHistMonth, setSelectedHistMonth] = useState<string>(
     pastMonths[0] || state.activeMonthKey
   );
 
-  const activeRankings = computeMonthlyRankings(state, state.activeMonthKey);
-  const cumulativeRankings = computeCumulativeRankings(state);
-  const histRankings = computeMonthlyRankings(state, selectedHistMonth);
+  useEffect(() => {
+    if (!allMonths.includes(selectedHistMonth)) {
+      setSelectedHistMonth(pastMonths[0] || state.activeMonthKey);
+    }
+  }, [allMonths, pastMonths, selectedHistMonth, state.activeMonthKey]);
 
-  const activeTotalPoints = roundHalf(
-    activeRankings.reduce((sum, r) => sum + r.totalPoints, 0)
+  const activeRankings = useMemo(
+    () => computeMonthlyRankings(state, state.activeMonthKey),
+    [state]
   );
-  const activeParticipants = activeRankings.filter((r) => r.totalPoints > 0).length;
+  const cumulativeRankings = useMemo(() => computeCumulativeRankings(state), [state]);
+  const histRankings = useMemo(
+    () => computeMonthlyRankings(state, selectedHistMonth),
+    [state, selectedHistMonth]
+  );
 
-  // Days remaining in active month (reference date 2026-12-13 -> 31 - 13 = 18 days)
+  const activeTotalPoints = useMemo(
+    () => roundHalf(activeRankings.reduce((sum, r) => sum + r.totalPoints, 0)),
+    [activeRankings]
+  );
+  const activeParticipants = useMemo(
+    () => activeRankings.filter((r) => r.totalPoints > 0).length,
+    [activeRankings]
+  );
+
   const [yr, mo] = state.activeMonthKey.split('-').map(Number);
   const daysInMonth = new Date(yr, mo, 0).getDate();
-  const daysRemaining = Math.max(0, daysInMonth - 13);
+  const now = new Date();
+  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const daysRemaining =
+    currentMonthKey === state.activeMonthKey
+      ? Math.max(0, daysInMonth - now.getDate())
+      : Math.max(0, daysInMonth - 14);
 
   const histSnapshot = state.monthlyStandings.find((s) => s.monthKey === selectedHistMonth);
   const isHistClosed = histSnapshot?.status === 'CLOSED' || selectedHistMonth !== state.activeMonthKey;
+
+  const handleFinaliseClick = async () => {
+    if (!onFinaliseMonth || isFinalising) return;
+    setIsFinalising(true);
+    try {
+      await onFinaliseMonth(selectedHistMonth);
+    } finally {
+      setIsFinalising(false);
+    }
+  };
 
   const renderMonthlyStandingsTable = (
     rankings: ReturnType<typeof computeMonthlyRankings>,
@@ -370,10 +404,11 @@ export function LeaderboardsView({
               {viewerRole === 'QAID' && onFinaliseMonth && (
                 <button
                   type="button"
-                  onClick={() => onFinaliseMonth(selectedHistMonth)}
-                  className="h-9 rounded-lg bg-blue-700 px-3.5 text-xs font-semibold text-white hover:bg-blue-800 whitespace-nowrap shrink-0"
+                  disabled={isFinalising}
+                  onClick={handleFinaliseClick}
+                  className="h-9 rounded-lg bg-blue-700 px-3.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap shrink-0"
                 >
-                  Finalise Month & Record Medals
+                  {isFinalising ? 'Finalising...' : 'Finalise Month & Record Medals'}
                 </button>
               )}
             </div>
